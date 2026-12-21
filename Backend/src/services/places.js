@@ -8,21 +8,32 @@ async function searchPlaces({ place_type, place_ubi, place_max_distance, place_p
     throw new Error("Falta GOOGLE_PLACES_API_KEY en el archivo .env");
   }
 
-  // Juntamos los criterios en un texto: "cafetería wifi terraza en Barcelona"
+  // Juntamos los criterios en un texto, por ej: "cafetería wifi terraza en Barcelona"
   const textQuery = [place_type, ...place_preferencies].filter(Boolean).join(" ") +
     (place_ubi ? ` en ${place_ubi}` : "");
 
   const response = await fetch(URL, {
     method: "POST",
-    headers: {
+    headers:{
       "Content-Type": "application/json",
       "X-Goog-Api-Key": process.env.GOOGLE_PLACES_API_KEY,
       // Obligatorio: solo pedimos los campos que necesitamos
-      "X-Goog-FieldMask": "places.id,places.displayName,places.formattedAddress,places.location,places.rating,places.userRatingCount,places.googleMapsUri"
+      "X-Goog-FieldMask": [
+        "places.id",
+        "places.displayName",
+        "places.formattedAddress",
+        "places.location",
+        "places.rating",
+        "places.userRatingCount",
+        "places.googleMapsUri",
+        "places.regularOpeningHours",
+        "places.priceLevel",
+        "places.photos"
+      ].join(",")
     },
     body: JSON.stringify({
       textQuery,
-      languageCode: "es",
+      languageCode: "ca",
       maxResultCount: 5
     })
   });
@@ -44,7 +55,12 @@ async function searchPlaces({ place_type, place_ubi, place_max_distance, place_p
     lng: p.location?.longitude,
     rating: p.rating,
     reviews: p.userRatingCount,
-    maps_url: p.googleMapsUri
+    maps_url: p.googleMapsUri,
+    open_now: p.regularOpeningHours?.openNow ?? null,
+    hours: p.regularOpeningHours?.weekdayDescriptions ?? null,
+    price_level: p.priceLevel ?? null,
+    // Solo guardamos el nombre de la primera foto; la imagen se pide aparte
+    photo: p.photos?.[0]?.name ?? null
   }));
 }
 
