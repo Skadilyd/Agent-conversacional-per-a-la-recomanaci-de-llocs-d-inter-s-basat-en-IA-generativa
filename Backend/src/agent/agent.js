@@ -8,15 +8,17 @@ async function processMessage(message, conversationId) {
     const current = getCriteria(id);
     const extracted = await extractCriteria(message, current);
 
-    // enough_info y clarify_quest no son criterios, así que no se guardan
+    // enough_info y clarify_quest no son criterios, así que no se tienen que guardar
     const { enough_info, clarify_quest, ...criteria } = extracted;
     const changes = updateCriteria(id, criteria);
 
-    const result = await askLLM(message, criteria);
+    // askLLM devuelve el texto y los lugares encontrados (null si no se buscó)
+    const { text, places } = await askLLM(message, criteria);
 
     return {
         conversationId: id,
-        message: result,
+        message: text,
+        places,
         criteria,
         changes,
         enough_info,
@@ -24,6 +26,4 @@ async function processMessage(message, conversationId) {
     };
 }
 
-module.exports = {
-    processMessage
-};
+module.exports = {processMessage};
