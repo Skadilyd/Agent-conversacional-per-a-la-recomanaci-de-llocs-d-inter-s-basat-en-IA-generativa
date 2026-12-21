@@ -21,12 +21,14 @@ router.post("/", async (req, res) => {
         res.json(result);
 
     } catch (error) {
-        console.error(error);
+    console.error(error);
 
-        res.status(500).json({
-            error: "Internal server error"
-        });
-    }
+    const busy = error.status === 503 || error.status === 429;
+
+    res.status(busy ? 503 : 500).json({
+        error: busy ? "AI service busy" : "Internal server error"
+    });
+}
 });
 
 module.exports = router;
